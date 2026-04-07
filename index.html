@@ -1,0 +1,1680 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>الدردشة العامة - Global Chat</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --primary: #2AABEE;
+            --primary-dark: #229ED9;
+            --bg-dark: #0E1621;
+            --bg-sidebar: #17212B;
+            --bg-chat: #0E1621;
+            --bg-input: #242F3D;
+            --bg-message-out: #2B5278;
+            --bg-message-in: #182533;
+            --text-primary: #F5F5F5;
+            --text-secondary: #8B9BAB;
+            --border-color: #0E1621;
+            --online-color: #4CAF50;
+            --hover-color: #202B36;
+            --danger: #e74c3c;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--bg-dark);
+            color: var(--text-primary);
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* ===== شاشة تسجيل الدخول ===== */
+        .login-screen {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            background: linear-gradient(135deg, #0E1621 0%, #17212B 50%, #1a2a3a 100%);
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            z-index: 100;
+        }
+
+        .login-box {
+            background: var(--bg-sidebar);
+            padding: 40px 30px;
+            border-radius: 20px;
+            width: 420px;
+            max-width: 95%;
+            box-shadow: 0 12px 40px rgba(0,0,0,0.5);
+            text-align: center;
+            animation: slideUp 0.4s ease;
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .login-box .logo {
+            width: 90px;
+            height: 90px;
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            border-radius: 50%;
+            margin: 0 auto 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 42px;
+            box-shadow: 0 8px 24px rgba(42, 171, 238, 0.4);
+        }
+
+        .login-box h1 {
+            margin-bottom: 8px;
+            font-size: 26px;
+            font-weight: 700;
+        }
+
+        .login-box p {
+            color: var(--text-secondary);
+            margin-bottom: 25px;
+            font-size: 14px;
+        }
+
+        .login-box input {
+            width: 100%;
+            padding: 14px 18px;
+            margin-bottom: 14px;
+            border: 2px solid transparent;
+            border-radius: 14px;
+            background: var(--bg-input);
+            color: var(--text-primary);
+            font-size: 15px;
+            outline: none;
+            transition: all 0.3s;
+        }
+
+        .login-box input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(42, 171, 238, 0.2);
+        }
+
+        .login-box input::placeholder { color: var(--text-secondary); }
+
+        .login-box .tabs {
+            display: flex;
+            margin-bottom: 25px;
+            border-radius: 14px;
+            overflow: hidden;
+            background: var(--bg-input);
+            padding: 4px;
+        }
+
+        .login-box .tab {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            background: transparent;
+            color: var(--text-secondary);
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.3s;
+            border-radius: 10px;
+        }
+
+        .login-box .tab.active {
+            background: var(--primary);
+            color: white;
+        }
+
+        .login-btn {
+            width: 100%;
+            padding: 15px;
+            border: none;
+            border-radius: 14px;
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: white;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 5px;
+        }
+
+        .login-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(42, 171, 238, 0.4);
+        }
+
+        .login-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* ===== التطبيق الرئيسي ===== */
+        .app-container {
+            display: none;
+            height: 100vh;
+            flex-direction: column;
+        }
+
+        .app-container.active { display: flex; }
+
+        /* ===== رأس التطبيق ===== */
+        .app-header {
+            padding: 12px 20px;
+            background: var(--bg-sidebar);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            z-index: 10;
+        }
+
+        .app-header .logo-area {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .app-header .logo-icon {
+            width: 42px;
+            height: 42px;
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+        }
+
+        .app-header h2 {
+            font-size: 18px;
+            font-weight: 700;
+        }
+
+        .app-header .online-count {
+            font-size: 13px;
+            color: var(--online-color);
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .app-header .online-count::before {
+            content: '';
+            width: 8px;
+            height: 8px;
+            background: var(--online-color);
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .app-header .user-area {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .app-header .user-avatar {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            background: var(--primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 16px;
+        }
+
+        .app-header .logout-btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 10px;
+            background: var(--danger);
+            color: white;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .app-header .logout-btn:hover {
+            background: #c0392b;
+            transform: translateY(-1px);
+        }
+
+        /* ===== منطقة الدردشة ===== */
+        .chat-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: var(--bg-chat);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .chat-area-bg {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            opacity: 0.04;
+            background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='1'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+            pointer-events: none;
+        }
+
+        /* ===== الرسائل ===== */
+        .messages-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            z-index: 1;
+            scroll-behavior: smooth;
+        }
+
+        .messages-container::-webkit-scrollbar { width: 6px; }
+        .messages-container::-webkit-scrollbar-thumb {
+            background: rgba(255,255,255,0.15);
+            border-radius: 3px;
+        }
+
+        .message {
+            max-width: 75%;
+            padding: 10px 14px;
+            border-radius: 16px;
+            position: relative;
+            word-wrap: break-word;
+            animation: messageIn 0.3s ease;
+        }
+
+        @keyframes messageIn {
+            from { opacity: 0; transform: translateY(15px) scale(0.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        .message.outgoing {
+            background: var(--bg-message-out);
+            align-self: flex-end;
+            border-bottom-right-radius: 4px;
+        }
+
+        .message.incoming {
+            background: var(--bg-message-in);
+            align-self: flex-start;
+            border-bottom-left-radius: 4px;
+        }
+
+        .message .sender-name {
+            font-size: 12px;
+            color: var(--primary);
+            font-weight: 700;
+            margin-bottom: 5px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .message .sender-avatar {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: var(--primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            font-weight: bold;
+        }
+
+        .message .text-content {
+            font-size: 15px;
+            line-height: 1.5;
+            white-space: pre-wrap;
+        }
+
+        .message .image-content {
+            max-width: 280px;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: transform 0.2s;
+            display: block;
+            margin: 4px 0;
+        }
+
+        .message .image-content:hover { transform: scale(1.02); }
+
+        .message .sticker-content {
+            font-size: 60px;
+            text-align: center;
+            line-height: 1;
+        }
+
+        .message .message-meta {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 8px;
+            margin-top: 6px;
+        }
+
+        .message .message-time {
+            font-size: 11px;
+            color: var(--text-secondary);
+        }
+
+        .message .message-actions {
+            display: none;
+            gap: 4px;
+        }
+
+        .message:hover .message-actions { display: flex; }
+
+        .message .action-btn {
+            width: 28px;
+            height: 28px;
+            border: none;
+            background: rgba(255,255,255,0.1);
+            color: var(--text-secondary);
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: all 0.2s;
+        }
+
+        .message .action-btn:hover {
+            background: var(--primary);
+            color: white;
+        }
+
+        .date-divider {
+            text-align: center;
+            margin: 20px 0;
+            position: sticky;
+            top: 10px;
+            z-index: 2;
+        }
+
+        .date-divider span {
+            background: rgba(0,0,0,0.4);
+            color: var(--text-secondary);
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-size: 12px;
+            backdrop-filter: blur(10px);
+        }
+
+        /* ===== شريط الإدخال ===== */
+        .input-area {
+            padding: 12px 16px;
+            background: var(--bg-sidebar);
+            display: flex;
+            align-items: flex-end;
+            gap: 10px;
+            z-index: 10;
+            border-top: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .input-area button {
+            width: 46px;
+            height: 46px;
+            border: none;
+            background: transparent;
+            color: var(--text-secondary);
+            font-size: 22px;
+            cursor: pointer;
+            border-radius: 50%;
+            transition: all 0.3s;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .input-area button:hover {
+            color: var(--primary);
+            background: var(--hover-color);
+        }
+
+        .input-area .message-input-wrapper {
+            flex: 1;
+            position: relative;
+        }
+
+        .input-area textarea {
+            width: 100%;
+            padding: 14px 18px;
+            border: none;
+            border-radius: 24px;
+            background: var(--bg-input);
+            color: var(--text-primary);
+            font-size: 15px;
+            outline: none;
+            resize: none;
+            max-height: 140px;
+            min-height: 48px;
+            line-height: 1.4;
+            font-family: inherit;
+            transition: all 0.3s;
+        }
+
+        .input-area textarea:focus {
+            box-shadow: 0 0 0 2px rgba(42, 171, 238, 0.3);
+        }
+
+        .input-area textarea::placeholder { color: var(--text-secondary); }
+
+        .send-btn {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark)) !important;
+            color: white !important;
+            font-size: 20px;
+        }
+
+        .send-btn:hover {
+            transform: scale(1.08);
+            box-shadow: 0 6px 20px rgba(42, 171, 238, 0.5);
+        }
+
+        .send-btn:disabled {
+            opacity: 0.5;
+            transform: none;
+            cursor: not-allowed;
+        }
+
+        /* ===== لوحة الملصقات ===== */
+        .sticker-panel {
+            display: none;
+            position: absolute;
+            bottom: 75px;
+            right: 20px;
+            width: 360px;
+            max-height: 420px;
+            background: var(--bg-sidebar);
+            border-radius: 20px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+            z-index: 20;
+            overflow: hidden;
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .sticker-panel.active { display: flex; flex-direction: column; }
+
+        .sticker-panel-header {
+            padding: 14px 18px;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            font-weight: 700;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .sticker-panel-header button {
+            border: none;
+            background: transparent;
+            color: var(--text-secondary);
+            cursor: pointer;
+            font-size: 20px;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .sticker-panel-header button:hover { background: var(--hover-color); }
+
+        .sticker-tabs {
+            display: flex;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            overflow-x: auto;
+            padding: 8px 12px;
+            gap: 4px;
+        }
+
+        .sticker-tabs::-webkit-scrollbar { height: 4px; }
+        .sticker-tabs::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 2px; }
+
+        .sticker-tab {
+            padding: 8px 14px;
+            border: none;
+            background: transparent;
+            color: var(--text-secondary);
+            cursor: pointer;
+            font-size: 20px;
+            white-space: nowrap;
+            border-radius: 10px;
+            transition: all 0.2s;
+        }
+
+        .sticker-tab.active {
+            background: var(--primary);
+            color: white;
+        }
+
+        .stickers-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 10px;
+            padding: 14px;
+            overflow-y: auto;
+            max-height: 320px;
+        }
+
+        .sticker-item {
+            aspect-ratio: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            cursor: pointer;
+            border-radius: 14px;
+            transition: all 0.2s;
+            background: var(--bg-input);
+        }
+
+        .sticker-item:hover {
+            transform: scale(1.15);
+            background: var(--hover-color);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+        }
+
+        /* ===== منتقي الإيموجي ===== */
+        .emoji-picker {
+            display: none;
+            position: absolute;
+            bottom: 75px;
+            right: 80px;
+            width: 340px;
+            max-height: 380px;
+            background: var(--bg-sidebar);
+            border-radius: 20px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+            z-index: 20;
+            overflow: hidden;
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .emoji-picker.active { display: flex; flex-direction: column; }
+
+        .emoji-grid {
+            display: grid;
+            grid-template-columns: repeat(9, 1fr);
+            gap: 4px;
+            padding: 12px;
+            overflow-y: auto;
+            max-height: 340px;
+        }
+
+        .emoji-item {
+            aspect-ratio: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            cursor: pointer;
+            border-radius: 10px;
+            transition: all 0.2s;
+        }
+
+        .emoji-item:hover {
+            background: var(--hover-color);
+            transform: scale(1.2);
+        }
+
+        /* ===== معاينة الصورة ===== */
+        .image-preview-modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.92);
+            z-index: 100;
+            justify-content: center;
+            align-items: center;
+            backdrop-filter: blur(10px);
+        }
+
+        .image-preview-modal.active { display: flex; }
+
+        .image-preview-modal img {
+            max-width: 95%;
+            max-height: 90%;
+            border-radius: 16px;
+            box-shadow: 0 12px 40px rgba(0,0,0,0.5);
+        }
+
+        .image-preview-modal .close-preview {
+            position: absolute;
+            top: 25px;
+            right: 25px;
+            width: 48px;
+            height: 48px;
+            border: none;
+            background: rgba(255,255,255,0.15);
+            color: white;
+            font-size: 26px;
+            cursor: pointer;
+            border-radius: 50%;
+            transition: all 0.3s;
+        }
+
+        .image-preview-modal .close-preview:hover {
+            background: var(--danger);
+            transform: rotate(90deg);
+        }
+
+        /* ===== معاينة قبل الإرسال ===== */
+        .image-preview-bar {
+            display: none;
+            padding: 12px 16px;
+            background: var(--bg-sidebar);
+            align-items: center;
+            gap: 14px;
+            z-index: 10;
+            border-top: 1px solid rgba(255,255,255,0.05);
+            animation: slideUp 0.3s ease;
+        }
+
+        .image-preview-bar.active { display: flex; }
+
+        .image-preview-bar img {
+            width: 70px;
+            height: 70px;
+            object-fit: cover;
+            border-radius: 14px;
+            border: 2px solid var(--primary);
+        }
+
+        .image-preview-bar .preview-info {
+            flex: 1;
+        }
+
+        .image-preview-bar .preview-info div {
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .image-preview-bar .preview-info span {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .image-preview-bar button {
+            padding: 10px 22px;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .image-preview-bar .cancel-btn {
+            background: var(--bg-input);
+            color: var(--text-secondary);
+        }
+
+        .image-preview-bar .cancel-btn:hover { background: var(--hover-color); }
+
+        .image-preview-bar .send-image-btn {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: white;
+        }
+
+        .image-preview-bar .send-image-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(42, 171, 238, 0.4);
+        }
+
+        /* ===== الإشعارات ===== */
+        .notification {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-100px);
+            background: var(--bg-sidebar);
+            color: var(--text-primary);
+            padding: 14px 28px;
+            border-radius: 14px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+            z-index: 200;
+            transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            font-size: 14px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border-right: 4px solid var(--primary);
+        }
+
+        .notification.show { transform: translateX(-50%) translateY(0); }
+        .notification.success { border-right-color: var(--online-color); }
+        .notification.error { border-right-color: var(--danger); }
+
+        /* ===== مؤشر الكتابة ===== */
+        .typing-indicator {
+            display: none;
+            padding: 6px 20px;
+            font-size: 13px;
+            color: var(--primary);
+            z-index: 1;
+            font-weight: 500;
+        }
+
+        .typing-indicator.active { display: flex; align-items: center; gap: 8px; }
+
+        .typing-dots {
+            display: inline-flex;
+            gap: 4px;
+        }
+
+        .typing-dots span {
+            width: 7px;
+            height: 7px;
+            background: var(--primary);
+            border-radius: 50%;
+            animation: typingBounce 1.4s infinite ease-in-out;
+        }
+
+        .typing-dots span:nth-child(2) { animation-delay: 0.2s; }
+        .typing-dots span:nth-child(3) { animation-delay: 0.4s; }
+
+        @keyframes typingBounce {
+            0%, 60%, 100% { transform: translateY(0); }
+            30% { transform: translateY(-8px); }
+        }
+
+        /* ===== مؤشر التحميل ===== */
+        .spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 2px solid rgba(255,255,255,0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            vertical-align: middle;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* ===== رسالة الترحيب ===== */
+        .welcome-message {
+            text-align: center;
+            padding: 30px 20px;
+            color: var(--text-secondary);
+        }
+
+        .welcome-message .welcome-icon {
+            font-size: 50px;
+            margin-bottom: 15px;
+            opacity: 0.7;
+        }
+
+        .welcome-message h3 {
+            color: var(--text-primary);
+            margin-bottom: 8px;
+        }
+
+        .welcome-message p {
+            font-size: 14px;
+            max-width: 400px;
+            margin: 0 auto;
+        }
+
+        /* ===== Responsive ===== */
+        @media (max-width: 600px) {
+            .message { max-width: 85%; }
+            .sticker-panel, .emoji-picker {
+                width: calc(100% - 40px);
+                right: 20px;
+            }
+            .emoji-picker { right: 75px; }
+            .input-area button { width: 42px; height: 42px; font-size: 20px; }
+            .app-header h2 { font-size: 16px; }
+        }
+
+        /* ===== تأثيرات إضافية ===== */
+        .message.new-message {
+            animation: highlight 0.5s ease;
+        }
+
+        @keyframes highlight {
+            0% { box-shadow: 0 0 0 0 rgba(42, 171, 238, 0.4); }
+            100% { box-shadow: 0 0 0 8px rgba(42, 171, 238, 0); }
+        }
+
+        .compression-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 11px;
+            color: var(--text-secondary);
+            background: rgba(42, 171, 238, 0.15);
+            padding: 4px 10px;
+            border-radius: 20px;
+            margin-top: 8px;
+        }
+
+        .compression-badge::before {
+            content: '⚡';
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ===== شاشة تسجيل الدخول ===== -->
+    <div class="login-screen" id="loginScreen">
+        <div class="login-box">
+            <div class="logo">🌐</div>
+            <h1>الدردشة العامة</h1>
+            <p>غرفة دردشة واحدة للجميع - تواصل مع العالم</p>
+            
+            <div class="tabs">
+                <button class="tab active" onclick="switchTab('login')">دخول</button>
+                <button class="tab" onclick="switchTab('register')">حساب جديد</button>
+            </div>
+            
+            <div id="loginForm">
+                <input type="email" id="loginEmail" placeholder="البريد الإلكتروني" autocomplete="email">
+                <input type="password" id="loginPassword" placeholder="كلمة المرور" autocomplete="current-password">
+                <button class="login-btn" id="loginBtn" onclick="login()">تسجيل الدخول</button>
+            </div>
+            
+            <div id="registerForm" style="display:none">
+                <input type="text" id="regName" placeholder="اسمك الظاهر">
+                <input type="email" id="regEmail" placeholder="البريد الإلكتروني">
+                <input type="password" id="regPassword" placeholder="كلمة المرور (6+ أحرف)">
+                <input type="password" id="regPasswordConfirm" placeholder="تأكيد كلمة المرور">
+                <button class="login-btn" id="regBtn" onclick="register()">إنشاء حساب ✨</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== التطبيق الرئيسي ===== -->
+    <div class="app-container" id="appContainer">
+        
+        <!-- رأس التطبيق -->
+        <div class="app-header">
+            <div class="logo-area">
+                <div class="logo-icon">🌐</div>
+                <div>
+                    <h2>الدردشة العامة</h2>
+                    <div class="online-count" id="onlineCount">جاري التحميل...</div>
+                </div>
+            </div>
+            <div class="user-area">
+                <div class="user-avatar" id="userAvatar">م</div>
+                <button class="logout-btn" onclick="logout()">خروج</button>
+            </div>
+        </div>
+
+        <!-- منطقة الدردشة -->
+        <div class="chat-area">
+            <div class="chat-area-bg"></div>
+
+            <!-- رسالة ترحيب عند أول دخول -->
+            <div class="welcome-message" id="welcomeMessage">
+                <div class="welcome-icon">💬</div>
+                <h3>مرحباً بك في الدردشة العامة!</h3>
+                <p>أرسل رسالة، صورة، أو ملصق وابدأ المحادثة مع الجميع 🚀</p>
+            </div>
+
+            <!-- الرسائل -->
+            <div class="messages-container" id="messagesContainer">
+                <!-- يتم ملؤها ديناميكياً -->
+            </div>
+
+            <!-- مؤشر الكتابة -->
+            <div class="typing-indicator" id="typingIndicator">
+                <span>شخص ما يكتب</span>
+                <div class="typing-dots">
+                    <span></span><span></span><span></span>
+                </div>
+            </div>
+
+            <!-- معاينة الصورة قبل الإرسال -->
+            <div class="image-preview-bar" id="imagePreviewBar">
+                <img id="previewImage" src="" alt="معاينة">
+                <div class="preview-info">
+                    <div>📷 صورة جاهزة</div>
+                    <span>سيتم ضغطها وتحويلها لـ Base64</span>
+                </div>
+                <button class="cancel-btn" onclick="cancelImagePreview()">إلغاء</button>
+                <button class="send-image-btn" onclick="sendImage()">إرسال 📤</button>
+            </div>
+
+            <!-- شريط الإدخال -->
+            <div class="input-area">
+                <button onclick="toggleStickerPanel()" title="ملصقات">😊</button>
+                <button onclick="toggleEmojiPicker()" title="إيموجي">😀</button>
+                <button onclick="attachImage()" title="إرفاق صورة">📷</button>
+                <div class="message-input-wrapper">
+                    <textarea
+                        id="messageInput"
+                        placeholder="اكتب رسالة للعالم..."
+                        rows="1"
+                        oninput="autoResize(this); handleTyping()"
+                        onkeydown="handleKeyDown(event)"
+                        onfocus="stopTyping()"
+                    ></textarea>
+                </div>
+                <button class="send-btn" id="sendBtn" onclick="sendMessage()" title="إرسال" disabled>➤</button>
+            </div>
+
+            <!-- لوحة الملصقات -->
+            <div class="sticker-panel" id="stickerPanel">
+                <div class="sticker-panel-header">
+                    <span>✨ الملصقات</span>
+                    <button onclick="toggleStickerPanel()">✕</button>
+                </div>
+                <div class="sticker-tabs">
+                    <button class="sticker-tab active" onclick="switchStickerTab(this, 'faces')">😀</button>
+                    <button class="sticker-tab" onclick="switchStickerTab(this, 'hearts')">❤️</button>
+                    <button class="sticker-tab" onclick="switchStickerTab(this, 'animals')">🐱</button>
+                    <button class="sticker-tab" onclick="switchStickerTab(this, 'food')">🍕</button>
+                    <button class="sticker-tab" onclick="switchStickerTab(this, 'fun')">🎉</button>
+                </div>
+                <div class="stickers-grid" id="stickersGrid"></div>
+            </div>
+
+            <!-- منتقي الإيموجي -->
+            <div class="emoji-picker" id="emojiPicker">
+                <div class="emoji-grid" id="emojiGrid"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== معاينة الصورة المكبرة ===== -->
+    <div class="image-preview-modal" id="imagePreviewModal">
+        <button class="close-preview" onclick="closeImagePreview()">✕</button>
+        <img id="fullPreviewImage" src="" alt="صورة">
+    </div>
+
+    <!-- ===== الإشعارات ===== -->
+    <div class="notification" id="notification"></div>
+
+    <!-- ===== Firebase SDK (Compat) ===== -->
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+
+    <script>
+        // ==========================================
+        //  🔥 إعدادات Firebase الخاصة بك
+        // ==========================================
+        const firebaseConfig = {
+            apiKey: "AIzaSyD5vY1q1rJ0ZewA7RPkMXcdk3rHT_PjDY4",
+            authDomain: "asdew-46aa0.firebaseapp.com",
+            databaseURL: "https://asdew-46aa0-default-rtdb.firebaseio.com",
+            projectId: "asdew-46aa0",
+            storageBucket: "asdew-46aa0.firebasestorage.app",
+            messagingSenderId: "44228918050",
+            appId: "1:44228918050:web:87111ab10a72319ca7437b",
+            measurementId: "G-71ZYKW0147"
+        };
+
+        // تهيئة Firebase
+        firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const db = firebase.firestore();
+
+        // ==========================================
+        //  المتغيرات العامة
+        // ==========================================
+        const GLOBAL_CHAT_ID = 'global_public_chat'; // معرف المحادثة العامة الواحدة
+        let currentUser = null;
+        let messagesListener = null;
+        let typingTimeout = null;
+        let pendingImageBase64 = null;
+
+        // بيانات الملصقات
+        const stickersData = {
+            faces: ['😀','😃','😄','😁','😆','😅','🤣','😂','🙂','🙃','😉','😊','😇','🥰','😍','🤩','😘','😗','😚','😙','🥲','😋','😛','😜','🤪','😝','🤑','🤗','🤭','🫢','🤫','🤔','🤐','🤨','😐','😑','😶','😏','😒','🙄','😬','🤥','😌','😔','😪','🤤','😴','😷','🤒','🥵','🥶','🥴','😵','🤯','🤠','🥳','😎','🤓','🧐','🤪'],
+            hearts: ['❤️','🧡','💛','💚','💙','💜','🖤','🤍','🤎','💔','❣️','💕','💞','💓','💗','💖','💘','💝','💟','♥️','🫶','💑','💏','💌','💋','😻','💍','🌹','🥀','🌷'],
+            animals: ['🐱','🐶','🐭','🐹','🐰','🦊','🐻','🐼','🐨','🐯','🦁','🐮','🐷','🐸','🐵','🙈','🙉','🙊','🐒','🐔','🐧','🐦','🐤','🐣','🐥','🦆','🦅','🦉','🦇','🐺','🐗','🐴','🦄','🐝','🐛','🦋','🐌','🐞','🐜','🐢','🐍','🐙','🦑','🦐','🦞','🦀','🐡','🐠','🐟','🐬'],
+            food: ['🍕','🍔','🍟','🌭','🍿','🥓','🥚','🍳','🧇','🥞','🍞','🥐','🥖','🧀','🥗','🍝','🍜','🍣','🍱','🥟','🍤','🍙','🍚','🍘','🍥','🍮','🍭','🍬','🍫','🍩','🍪','🌰','🍯','☕','🫖','🍵','🧃','🥤','🍺','🍻','🍷','🥃','🍸','🍹','🍾','🎂','🍰','🧁','🍦','🍨'],
+            fun: ['🎉','🎊','🎈','🎁','🎀','🎗️','🎯','🏆','⭐','🌟','✨','💫','🔥','💥','💢','💨','💦','💧','🌊','☀️','🌤️','⛅','🌈','☃️','⛄','❄️','💀','👻','👽','🤖','💩','🎭','🎪','🎨','🎬','🎤','🎧','🎼','🎹','🥁','🎺','🎸','🎻','🎲','♟️','🎯','🎳','🎮','🎰']
+        };
+
+        const allEmojis = ['😀','😃','😄','😁','😆','😅','🤣','😂','🙂','🙃','😉','😊','😇','🥰','😍','🤩','😘','😗','😚','😙','😋','😛','😜','🤪','😝','🤑','🤗','🤭','🤫','🤔','🤐','🤨','😐','😑','😶','😏','😒','🙄','😬','😌','😔','😪','🤤','😴','😷','🤒','🤕','🤢','🤮','🥵','🥶','🥴','😵','🤯','🤠','🥳','🥸','😎','🤓','🧐','❤️','🧡','💛','💚','💙','💜','🖤','🤍','💔','❣️','💕','💞','💓','💗','💖','💘','💝','👍','👎','👊','✊','🤛','🤜','👏','🙌','👐','🤲','🤝','🙏','✌️','🤞','🤟','🤘','👌','🤌','🤏','👈','👉','👆','👇','☝️','✋','🤚','🖐️','🖖','👋','🤙','💪','🦾','🖕','✍️','🎉','🎊','🎈','🎁','🎀','🎗️','🎯','🏆','⭐','🌟','✨','💫','🔥','💥','💢','💨','💦','💧','🌊','☀️','🌤️','⛅','🌥️','☁️','🌦️','🌧️','⛈️','🌩️','🌪️','🌈','☃️','⛄','❄️','💀','👻','👽','🤖','💩','😺','😸','😹','😻','😼','😽','🙀','😿','😾','🐶','🐱','🐭','🐹','🐰','🦊','🐻','🐼','🐨','🐯','🦁','🐮','🐷','🐸','🐵','🐔','🐧','🐦','🐤','🐣','🦆','🦅','🦉','🦇','🐺','🐗','🐴','🦄','🐝','🐛','🦋','🐌','🐞','🐜','🪲','🐢','🐍','🐙','🦑','🦐','🦞','🦀','🐡','🐠','🐟','🐬','🐳','🐋','🦈','🐊','🌵','🎄','🌲','🌳','🌴','🪵','🌱','🌿','☘️','🍀','🍁','🍂','🍃','🍄','🌾','💐','🌷','🌹','🥀','🌺','🌸','🌼','🌻','🍕','🍔','🍟','🌭','🍿','🧂','🥓','🥚','🍳','🧇','🥞','🍞','🥐','🥖','🧀','🥗','🍝','🍜','🍣','🍱','🥟','🍤','🍙','🍚','🍘','🍥','🍮','🍭','🍬','🍫','🍩','🍪','🌰','🥜','🍯','🥛','☕','🫖','🍵','🧃','🥤','🍺','🍻','🍷','🥃','🍸','🍹','🍾','🎂','🍰','🧁','🥧','🍦','🍧','🍨'];
+
+        // ==========================================
+        //  🔄 إدارة المصادقة
+        // ==========================================
+        function switchTab(tab) {
+            document.querySelectorAll('.login-box .tab').forEach(t => t.classList.remove('active'));
+            if (tab === 'login') {
+                document.querySelectorAll('.login-box .tab')[0].classList.add('active');
+                document.getElementById('loginForm').style.display = 'block';
+                document.getElementById('registerForm').style.display = 'none';
+            } else {
+                document.querySelectorAll('.login-box .tab')[1].classList.add('active');
+                document.getElementById('loginForm').style.display = 'none';
+                document.getElementById('registerForm').style.display = 'block';
+            }
+        }
+
+        async function login() {
+            const email = document.getElementById('loginEmail').value.trim();
+            const password = document.getElementById('loginPassword').value;
+            const btn = document.getElementById('loginBtn');
+
+            if (!email || !password) {
+                showNotification('يرجى ملء جميع الحقول', 'error');
+                return;
+            }
+
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner"></span> جاري الدخول...';
+
+            try {
+                await auth.signInWithEmailAndPassword(email, password);
+                showNotification('تم تسجيل الدخول! 👋', 'success');
+            } catch (error) {
+                showNotification(getAuthErrorMessage(error.code), 'error');
+                btn.disabled = false;
+                btn.textContent = 'تسجيل الدخول';
+            }
+        }
+
+        async function register() {
+            const name = document.getElementById('regName').value.trim();
+            const email = document.getElementById('regEmail').value.trim();
+            const password = document.getElementById('regPassword').value;
+            const confirm = document.getElementById('regPasswordConfirm').value;
+            const btn = document.getElementById('regBtn');
+
+            if (!name || !email || !password) {
+                showNotification('يرجى ملء جميع الحقول', 'error');
+                return;
+            }
+            if (password.length < 6) {
+                showNotification('كلمة المرور 6 أحرف على الأقل', 'error');
+                return;
+            }
+            if (password !== confirm) {
+                showNotification('كلمتا المرور غير متطابقتين', 'error');
+                return;
+            }
+
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner"></span> جاري الإنشاء...';
+
+            try {
+                const userCredential = await auth.createUserWithEmailAndPassword(email, password);
+                
+                // حفظ بيانات المستخدم
+                await db.collection('users').doc(userCredential.user.uid).set({
+                    name: name,
+                    email: email,
+                    avatar: name.charAt(0).toUpperCase(),
+                    online: true,
+                    lastSeen: firebase.firestore.FieldValue.serverTimestamp(),
+                    joinedAt: firebase.firestore.FieldValue.serverTimestamp()
+                });
+
+                showNotification('تم إنشاء الحساب! 🎉', 'success');
+            } catch (error) {
+                showNotification(getAuthErrorMessage(error.code), 'error');
+                btn.disabled = false;
+                btn.textContent = 'إنشاء حساب ✨';
+            }
+        }
+
+        async function logout() {
+            await updateOnlineStatus(false);
+            if (messagesListener) messagesListener();
+            await auth.signOut();
+            currentUser = null;
+            document.getElementById('appContainer').classList.remove('active');
+            document.getElementById('loginScreen').style.display = 'flex';
+            showNotification('تم تسجيل الخروج', 'success');
+        }
+
+        async function updateOnlineStatus(online) {
+            if (!currentUser) return;
+            await db.collection('users').doc(currentUser.uid).update({
+                online: online,
+                lastSeen: firebase.firestore.FieldValue.serverTimestamp()
+            });
+        }
+
+        function getAuthErrorMessage(code) {
+            const msgs = {
+                'auth/email-already-in-use': 'البريد مسجل بالفعل',
+                'auth/invalid-email': 'البريد غير صالح',
+                'auth/user-not-found': 'المستخدم غير موجود',
+                'auth/wrong-password': 'كلمة المرور خاطئة',
+                'auth/weak-password': 'كلمة المرور ضعيفة',
+                'auth/too-many-requests': 'محاولات كثيرة، حاول لاحقاً',
+                'auth/network-request-failed': 'خطأ في الشبكة'
+            };
+            return msgs[code] || 'حدث خطأ غير متوقع';
+        }
+
+        // مراقبة حالة المصادقة
+        auth.onAuthStateChanged(async (user) => {
+            if (user) {
+                currentUser = user;
+                // تحديث اسم العرض
+                const userDoc = await db.collection('users').doc(user.uid).get();
+                if (userDoc.exists) {
+                    const data = userDoc.data();
+                    document.getElementById('userAvatar').textContent = data.avatar;
+                }
+                await updateOnlineStatus(true);
+                showApp();
+                loadStickers('faces');
+                loadEmojis();
+            } else {
+                document.getElementById('appContainer').classList.remove('active');
+                document.getElementById('loginScreen').style.display = 'flex';
+            }
+        });
+
+        // ==========================================
+        //  🚀 عرض التطبيق
+        // ==========================================
+        async function showApp() {
+            document.getElementById('loginScreen').style.display = 'none';
+            document.getElementById('appContainer').classList.add('active');
+            
+            // تحميل الرسائل من المحادثة العامة
+            loadMessages();
+            
+            // مراقبة المستخدمين المتصلين
+            monitorOnlineUsers();
+        }
+
+        // ==========================================
+        //  💬 تحميل وعرض الرسائل
+        // ==========================================
+        function loadMessages() {
+            const container = document.getElementById('messagesContainer');
+            container.innerHTML = '';
+
+            messagesListener = db.collection('chats')
+                .doc(GLOBAL_CHAT_ID)
+                .collection('messages')
+                .orderBy('timestamp', 'asc')
+                .limit(100)
+                .onSnapshot(snapshot => {
+                    container.innerHTML = '';
+                    let lastDate = '';
+                    let hasMessages = false;
+
+                    snapshot.forEach(doc => {
+                        hasMessages = true;
+                        const msg = doc.data();
+                        const msgDate = msg.timestamp ? msg.timestamp.toDate().toLocaleDateString('ar') : '';
+
+                        // فاصل التاريخ
+                        if (msgDate !== lastDate) {
+                            lastDate = msgDate;
+                            const divider = document.createElement('div');
+                            divider.className = 'date-divider';
+                            divider.innerHTML = `<span>${msgDate || 'اليوم'}</span>`;
+                            container.appendChild(divider);
+                        }
+
+                        appendMessage(doc.id, msg);
+                    });
+
+                    // إخفاء رسالة الترحيب إذا وجدت رسائل
+                    document.getElementById('welcomeMessage').style.display = hasMessages ? 'none' : 'block';
+                    
+                    // التمرير للأسفل
+                    container.scrollTop = container.scrollHeight;
+                }, error => {
+                    console.error('خطأ في تحميل الرسائل:', error);
+                    showNotification('فشل في تحميل الرسائل', 'error');
+                });
+        }
+
+        function appendMessage(msgId, msg) {
+            const container = document.getElementById('messagesContainer');
+            const isOutgoing = msg.senderId === currentUser?.uid;
+
+            const div = document.createElement('div');
+            div.className = `message ${isOutgoing ? 'outgoing' : 'incoming'} new-message`;
+            div.dataset.messageId = msgId;
+
+            let content = '';
+
+            // اسم المرسل (للرسائل الواردة فقط)
+            if (!isOutgoing) {
+                content += `
+                    <div class="sender-name">
+                        <span class="sender-avatar">${msg.senderAvatar || '?'}</span>
+                        ${escapeHtml(msg.senderName || 'مستخدم')}
+                    </div>
+                `;
+            }
+
+            // محتوى الرسالة حسب النوع
+            if (msg.type === 'text') {
+                content += `<div class="text-content">${escapeHtml(msg.text)}</div>`;
+            } else if (msg.type === 'image') {
+                content += `<img class="image-content" src="${msg.imageBase64}" alt="صورة" onclick="openImagePreview(this.src)" loading="lazy">`;
+                if (msg.caption) {
+                    content += `<div class="text-content">${escapeHtml(msg.caption)}</div>`;
+                }
+                content += `<div class="compression-badge">مضغوطة تلقائياً</div>`;
+            } else if (msg.type === 'sticker') {
+                content += `<div class="sticker-content">${msg.sticker}</div>`;
+            }
+
+            // الوقت والإجراءات
+            const time = msg.timestamp ? formatTime(msg.timestamp.toDate()) : '';
+            content += `
+                <div class="message-meta">
+                    <span class="message-time">${time}</span>
+                    ${isOutgoing ? `
+                    <div class="message-actions">
+                        <button class="action-btn" onclick="copyMessage('${escapeHtml(msg.text || '')}')" title="نسخ">📋</button>
+                        <button class="action-btn" onclick="deleteMessage('${msgId}')" title="حذف">🗑️</button>
+                    </div>` : ''}
+                </div>
+            `;
+
+            div.innerHTML = content;
+            container.appendChild(div);
+
+            // إزالة تأثير الـ highlight بعد نصف ثانية
+            setTimeout(() => div.classList.remove('new-message'), 500);
+        }
+
+        // ==========================================
+        //  📤 إرسال الرسائل
+        // ==========================================
+        async function sendMessage() {
+            const input = document.getElementById('messageInput');
+            const text = input.value.trim();
+            const sendBtn = document.getElementById('sendBtn');
+
+            if (!text || !currentUser) return;
+
+            // تعطيل الزر مؤقتاً
+            sendBtn.disabled = true;
+            input.value = '';
+            input.style.height = 'auto';
+            stopTyping();
+
+            const messageData = {
+                type: 'text',
+                text: text,
+                senderId: currentUser.uid,
+                senderName: (await getUserData(currentUser.uid))?.name || currentUser.email?.split('@')[0] || 'مستخدم',
+                senderAvatar: (await getUserData(currentUser.uid))?.avatar || '?',
+                timestamp: firebase.firestore.FieldValue.serverTimestamp()
+            };
+
+            try {
+                await db.collection('chats').doc(GLOBAL_CHAT_ID).collection('messages').add(messageData);
+            } catch (error) {
+                console.error('خطأ في الإرسال:', error);
+                showNotification('فشل في إرسال الرسالة', 'error');
+            }
+
+            sendBtn.disabled = false;
+        }
+
+        // إرسال صورة مع الضغط وتحويل Base64
+        function attachImage() {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = 'image/*';
+            
+            input.onchange = async (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+
+                // الحد الأقصى 4.5MB (أقل من حد Firestore 1MB للوثيقة مع هامش أمان)
+                if (file.size > 4.5 * 1024 * 1024) {
+                    showNotification('حجم الصورة كبير جداً (الحد 4.5MB)', 'error');
+                    return;
+                }
+
+                try {
+                    // ضغط وتحويل إلى Base64
+                    const base64 = await compressAndToBase64(file, 1024, 0.75);
+                    pendingImageBase64 = base64;
+
+                    // عرض المعاينة
+                    document.getElementById('previewImage').src = base64;
+                    document.getElementById('imagePreviewBar').classList.add('active');
+                } catch (error) {
+                    console.error('خطأ في معالجة الصورة:', error);
+                    showNotification('فشل في معالجة الصورة', 'error');
+                }
+            };
+            input.click();
+        }
+
+        // دالة ضغط الصورة وتحويلها لـ Base64
+        async function compressAndToBase64(file, maxWidth, quality) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        const canvas = document.createElement('canvas');
+                        let width = img.width;
+                        let height = img.height;
+
+                        // تغيير الحجم مع الحفاظ على النسبة
+                        if (width > maxWidth) {
+                            height = Math.round((height * maxWidth) / width);
+                            width = maxWidth;
+                        }
+
+                        canvas.width = width;
+                        canvas.height = height;
+
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, width, height);
+
+                        // تحويل لـ JPEG مضغوط
+                        const base64 = canvas.toDataURL('image/jpeg', quality);
+                        resolve(base64);
+                    };
+                    img.onerror = reject;
+                    img.src = e.target.result;
+                };
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+        }
+
+        async function sendImage() {
+            if (!pendingImageBase64 || !currentUser) return;
+
+            const caption = document.getElementById('messageInput').value.trim();
+            const sendBtn = document.querySelector('.send-image-btn');
+            sendBtn.disabled = true;
+            sendBtn.textContent = 'جاري الإرسال...';
+
+            const messageData = {
+                type: 'image',
+                imageBase64: pendingImageBase64,
+                caption: caption || '',
+                senderId: currentUser.uid,
+                senderName: (await getUserData(currentUser.uid))?.name || currentUser.email?.split('@')[0] || 'مستخدم',
+                senderAvatar: (await getUserData(currentUser.uid))?.avatar || '?',
+                timestamp: firebase.firestore.FieldValue.serverTimestamp()
+            };
+
+            try {
+                await db.collection('chats').doc(GLOBAL_CHAT_ID).collection('messages').add(messageData);
+                cancelImagePreview();
+                showNotification('تم إرسال الصورة 📷', 'success');
+            } catch (error) {
+                console.error('خطأ:', error);
+                showNotification('فشل في إرسال الصورة', 'error');
+            }
+
+            sendBtn.disabled = false;
+            sendBtn.textContent = 'إرسال 📤';
+        }
+
+        function cancelImagePreview() {
+            pendingImageBase64 = null;
+            document.getElementById('imagePreviewBar').classList.remove('active');
+            document.getElementById('previewImage').src = '';
+            document.getElementById('messageInput').value = '';
+        }
+
+        // إرسال ملصق
+        async function sendSticker(sticker) {
+            if (!currentUser) return;
+
+            const messageData = {
+                type: 'sticker',
+                sticker: sticker,
+                senderId: currentUser.uid,
+                senderName: (await getUserData(currentUser.uid))?.name || currentUser.email?.split('@')[0] || 'مستخدم',
+                senderAvatar: (await getUserData(currentUser.uid))?.avatar || '?',
+                timestamp: firebase.firestore.FieldValue.serverTimestamp()
+            };
+
+            try {
+                await db.collection('chats').doc(GLOBAL_CHAT_ID).collection('messages').add(messageData);
+                toggleStickerPanel();
+            } catch (error) {
+                console.error('خطأ:', error);
+            }
+        }
+
+        // ==========================================
+        //  😊 لوحة الملصقات والإيموجي
+        // ==========================================
+        function toggleStickerPanel() {
+            const panel = document.getElementById('stickerPanel');
+            panel.classList.toggle('active');
+            closeEmojiPicker();
+        }
+
+        function closeStickerPanel() {
+            document.getElementById('stickerPanel').classList.remove('active');
+        }
+
+        function loadStickers(category) {
+            const grid = document.getElementById('stickersGrid');
+            grid.innerHTML = '';
+            (stickersData[category] || []).forEach(sticker => {
+                const div = document.createElement('div');
+                div.className = 'sticker-item';
+                div.textContent = sticker;
+                div.onclick = () => sendSticker(sticker);
+                grid.appendChild(div);
+            });
+        }
+
+        function switchStickerTab(btn, category) {
+            document.querySelectorAll('.sticker-tab').forEach(t => t.classList.remove('active'));
+            btn.classList.add('active');
+            loadStickers(category);
+        }
+
+        function toggleEmojiPicker() {
+            const picker = document.getElementById('emojiPicker');
+            picker.classList.toggle('active');
+            closeStickerPanel();
+        }
+
+        function closeEmojiPicker() {
+            document.getElementById('emojiPicker').classList.remove('active');
+        }
+
+        function loadEmojis() {
+            const grid = document.getElementById('emojiGrid');
+            grid.innerHTML = '';
+            allEmojis.forEach(emoji => {
+                const div = document.createElement('div');
+                div.className = 'emoji-item';
+                div.textContent = emoji;
+                div.onclick = () => {
+                    const input = document.getElementById('messageInput');
+                    input.value += emoji;
+                    input.focus();
+                    autoResize(input);
+                    updateSendButton();
+                };
+                grid.appendChild(div);
+            });
+        }
+
+        // ==========================================
+        //  🔍 وظائف إضافية
+        // ==========================================
+        function openImagePreview(src) {
+            document.getElementById('fullPreviewImage').src = src;
+            document.getElementById('imagePreviewModal').classList.add('active');
+        }
+
+        function closeImagePreview() {
+            document.getElementById('imagePreviewModal').classList.remove('active');
+        }
+
+        function copyMessage(text) {
+            if (!text) return;
+            navigator.clipboard.writeText(text).then(() => {
+                showNotification('تم نسخ النص 📋', 'success');
+            });
+        }
+
+        async function deleteMessage(msgId) {
+            if (!confirm('حذف هذه الرسالة؟')) return;
+            try {
+                await db.collection('chats').doc(GLOBAL_CHAT_ID).collection('messages').doc(msgId).delete();
+                showNotification('تم الحذف 🗑️', 'success');
+            } catch {
+                showNotification('فشل في الحذف', 'error');
+            }
+        }
+
+        async function getUserData(uid) {
+            try {
+                const doc = await db.collection('users').doc(uid).get();
+                return doc.exists ? doc.data() : null;
+            } catch { return null; }
+        }
+
+        // مراقبة المستخدمين المتصلين
+        function monitorOnlineUsers() {
+            db.collection('users')
+                .where('online', '==', true)
+                .onSnapshot(snapshot => {
+                    const count = snapshot.size;
+                    document.getElementById('onlineCount').textContent = 
+                        `${count} متصل${count === 1 ? '' : 'ون'}`;
+                });
+        }
+
+        // مؤشر "يكتب الآن"
+        function handleTyping() {
+            updateSendButton();
+            if (!typingTimeout) {
+                db.collection('chats').doc(GLOBAL_CHAT_ID).collection('typing')
+                    .doc(currentUser.uid).set({
+                        userId: currentUser.uid,
+                        userName: currentUser.displayName || currentUser.email?.split('@')[0],
+                        timestamp: firebase.firestore.FieldValue.serverTimestamp()
+                    });
+            }
+            clearTimeout(typingTimeout);
+            typingTimeout = setTimeout(stopTyping, 2000);
+        }
+
+        function stopTyping() {
+            clearTimeout(typingTimeout);
+            typingTimeout = null;
+            db.collection('chats').doc(GLOBAL_CHAT_ID).collection('typing')
+                .doc(currentUser.uid).delete().catch(() => {});
+        }
+
+        // مراقبة من يكتب
+        db.collection('chats').doc(GLOBAL_CHAT_ID).collection('typing')
+            .orderBy('timestamp', 'desc').limit(3)
+            .onSnapshot(snapshot => {
+                const typing = document.getElementById('typingIndicator');
+                const users = [];
+                snapshot.forEach(doc => {
+                    const data = doc.data();
+                    if (data.userId !== currentUser?.uid) {
+                        users.push(data.userName?.split(' ')[0] || 'شخص');
+                    }
+                });
+                if (users.length > 0) {
+                    typing.querySelector('span').textContent = 
+                        users.length === 1 ? `${users[0]} يكتب...` : 
+                        users.length === 2 ? `${users.join(' و ')} يكتبان...` : 
+                        'أشخاص يكتبون...';
+                    typing.classList.add('active');
+                } else {
+                    typing.classList.remove('active');
+                }
+            });
+
+        // ==========================================
+        //  🛠️ أدوات مساعدة
+        // ==========================================
+        function handleKeyDown(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        }
+
+        function autoResize(textarea) {
+            textarea.style.height = 'auto';
+            textarea.style.height = Math.min(textarea.scrollHeight, 140) + 'px';
+            updateSendButton();
+        }
+
+        function updateSendButton() {
+            const input = document.getElementById('messageInput');
+            const btn = document.getElementById('sendBtn');
+            btn.disabled = !input.value.trim();
+        }
+
+        function formatTime(date) {
+            if (!date) return '';
+            return date.toLocaleTimeString('ar', { hour: '2-digit', minute: '2-digit' });
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function showNotification(message, type = 'success') {
+            const notif = document.getElementById('notification');
+            notif.innerHTML = `<span>${type === 'success' ? '✅' : '❌'}</span> ${message}`;
+            notif.className = `notification ${type} show`;
+            setTimeout(() => notif.classList.remove('show'), 3500);
+        }
+
+        // إغلاق اللوحات عند النقر خارجها
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('.sticker-panel') && !e.target.closest('[onclick*="toggleStickerPanel"]')) {
+                closeStickerPanel();
+            }
+            if (!e.target.closest('.emoji-picker') && !e.target.closest('[onclick*="toggleEmojiPicker"]')) {
+                closeEmojiPicker();
+            }
+        });
+
+        // إغلاق المعاينة بـ Escape
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                closeImagePreview();
+                closeStickerPanel();
+                closeEmojiPicker();
+                cancelImagePreview();
+            }
+        });
+
+        // تحديث حالة الاتصال عند إغلاق الصفحة
+        window.addEventListener('beforeunload', () => {
+            if (currentUser) updateOnlineStatus(false);
+        });
+    </script>
+</body>
+</html>
